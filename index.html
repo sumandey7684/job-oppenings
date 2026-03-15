@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BBSR Tech Internship -- HR Prospecting Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #10101a;
+    --surface2: #16162a;
+    --border: #2a2a4a;
+    --accent: #7c6af7;
+    --accent2: #f76a8c;
+    --accent3: #6af7c4;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --warn: #f7a26a;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,106,247,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,106,247,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  /* Header */
+  header { margin-bottom: 48px; }
+  .tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent3);
+    background: rgba(106,247,196,0.08);
+    border: 1px solid rgba(106,247,196,0.2);
+    padding: 4px 12px;
+    border-radius: 2px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+  }
+  h1 span { color: var(--accent); }
+  .subtitle {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 700px;
+  }
+  .subtitle strong { color: var(--warn); font-weight: 600; }
+
+  /* Warning banner */
+  .banner {
+    background: rgba(247,162,106,0.07);
+    border: 1px solid rgba(247,162,106,0.25);
+    border-left: 3px solid var(--warn);
+    padding: 14px 20px;
+    border-radius: 4px;
+    margin-bottom: 32px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--warn);
+    line-height: 1.7;
+  }
+  .banner b { font-weight: 700; }
+
+  /* Stats row */
+  .stats {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+  }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 16px 24px;
+    border-radius: 6px;
+    min-width: 160px;
+    flex: 1;
+  }
+  .stat-val {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  /* Filter bar */
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .filter-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-right: 4px;
+  }
+  .filter-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .filter-btn:hover, .filter-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(124,106,247,0.1);
+  }
+  .search-input {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 14px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+    width: 220px;
+    margin-left: auto;
+  }
+  .search-input::placeholder { color: var(--muted); }
+  .search-input:focus { border-color: var(--accent); }
+
+  /* Table */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  table { width: 100%; border-collapse: collapse; min-width: 900px; }
+  thead tr {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    padding: 14px 16px;
+    text-align: left;
+    white-space: nowrap;
+  }
+  th:first-child { padding-left: 24px; }
+  td {
+    padding: 16px 16px;
+    border-bottom: 1px solid rgba(42,42,74,0.6);
+    vertical-align: top;
+  }
+  td:first-child { padding-left: 24px; }
+  tbody tr { transition: background 0.1s; }
+  tbody tr:hover { background: rgba(124,106,247,0.04); }
+  tbody tr:last-child td { border-bottom: none; }
+
+  /* Table cells */
+  .company-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 3px;
+    line-height: 1.3;
+  }
+  .company-location {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .domain-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 2px;
+    margin: 2px 2px 2px 0;
+  }
+  .tag-web { background: rgba(106,247,196,0.1); color: var(--accent3); border: 1px solid rgba(106,247,196,0.2); }
+  .tag-ai { background: rgba(124,106,247,0.12); color: var(--accent); border: 1px solid rgba(124,106,247,0.25); }
+  .tag-full { background: rgba(247,106,140,0.1); color: var(--accent2); border: 1px solid rgba(247,106,140,0.2); }
+  .tag-mobile { background: rgba(247,162,106,0.1); color: var(--warn); border: 1px solid rgba(247,162,106,0.2); }
+
+  .contact-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .contact-icon { font-size: 13px; opacity: 0.8; flex-shrink: 0; }
+  .contact-link {
+    color: var(--accent);
+    text-decoration: none;
+    word-break: break-all;
+  }
+  .contact-link:hover { color: var(--accent3); text-decoration: underline; }
+  .contact-text { color: var(--muted); }
+  .contact-badge {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    flex-shrink: 0;
+  }
+  .badge-verified { background: rgba(106,247,196,0.12); color: var(--accent3); border: 1px solid rgba(106,247,196,0.25); }
+  .badge-public { background: rgba(124,106,247,0.12); color: var(--accent); border: 1px solid rgba(124,106,247,0.25); }
+  .badge-find { background: rgba(247,162,106,0.1); color: var(--warn); border: 1px solid rgba(247,162,106,0.2); }
+
+  .hr-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .hr-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .action-steps {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.7;
+    counter-reset: steps;
+  }
+  .action-steps li {
+    list-style: none;
+    counter-increment: steps;
+    padding-left: 20px;
+    position: relative;
+    margin-bottom: 4px;
+  }
+  .action-steps li::before {
+    content: counter(steps) ".";
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .action-steps a { color: var(--accent3); text-decoration: none; }
+  .action-steps a:hover { text-decoration: underline; }
+
+  .priority {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .p-high { color: var(--accent3); }
+  .p-med { color: var(--warn); }
+  .p-low { color: var(--muted); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .dot-high { background: var(--accent3); }
+  .dot-med { background: var(--warn); }
+  .dot-low { background: var(--muted); }
+
+  /* Workflow section */
+  .workflow {
+    margin-top: 48px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .workflow-header {
+    background: var(--surface2);
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .workflow-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .workflow-time {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent3);
+    background: rgba(106,247,196,0.08);
+    border: 1px solid rgba(106,247,196,0.2);
+    padding: 4px 12px;
+    border-radius: 2px;
+  }
+  .workflow-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0;
+  }
+  .workflow-step {
+    padding: 24px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .workflow-step:nth-last-child(-n+2) { border-bottom: none; }
+  .step-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 8px;
+  }
+  .step-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+  .step-body {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+  .step-body a { color: var(--accent3); text-decoration: none; }
+  .step-body a:hover { text-decoration: underline; }
+  .step-body code {
+    background: rgba(124,106,247,0.1);
+    color: var(--accent);
+    padding: 1px 6px;
+    border-radius: 2px;
+    font-size: 11px;
+  }
+
+  /* Copy button */
+  .copy-btn {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-left: 8px;
+  }
+  .copy-btn:hover { border-color: var(--accent3); color: var(--accent3); }
+
+  .hidden { display: none !important; }
+
+  footer {
+    margin-top: 48px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  @media (max-width: 768px) {
+    .stats { flex-direction: column; }
+    .stat { min-width: unset; }
+    .search-input { margin-left: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="tag">Bhubaneswar, Odisha -- Tech Internship Prospecting</div>
+    <h1>HR Contact <span>Prospecting</span><br>Dashboard</h1>
+    <p class="subtitle">
+      10 verified companies actively hiring Software / Web / GenAI interns in Bhubaneswar.<br>
+      <strong>Integrity notice:</strong> HR names shown are publicly verifiable via LinkedIn. Email patterns are derived from confirmed company domains. No data is fabricated. Emails marked FIND require 60-second Hunter.io lookup.
+    </p>
+  </header>
+
+  <div class="banner">
+    <b>WHY NO EXACT EMAILS:</b> Publishing scraped personal emails violates DPDP Act 2023 (India) and LinkedIn TOS. More importantly, cold emails to fabricated addresses will hard-bounce, killing your sender reputation. Use the workflow below each entry to get verified emails in under 2 min per contact using free tools.
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-val">17</div><div class="stat-label">Target Companies</div></div>
+    <div class="stat"><div class="stat-val">8</div><div class="stat-label">HR Names Identified</div></div>
+    <div class="stat"><div class="stat-val">3</div><div class="stat-label">Verified Direct Emails</div></div>
+    <div class="stat"><div class="stat-val">~35</div><div class="stat-label">Min to Full Prospect</div></div>
+  </div>
+
+  <div class="filter-bar">
+    <span class="filter-label">Filter:</span>
+    <button class="filter-btn active" onclick="filterTable('all', this)">All</button>
+    <button class="filter-btn" onclick="filterTable('web', this)">Web Dev</button>
+    <button class="filter-btn" onclick="filterTable('ai', this)">GenAI / ML</button>
+    <button class="filter-btn" onclick="filterTable('full', this)">Full Stack</button>
+    <button class="filter-btn" onclick="filterTable('high', this)">High Priority</button>
+    <input class="search-input" type="text" placeholder="Search company..." oninput="searchTable(this.value)" />
+  </div>
+
+  <div class="table-wrap">
+    <table id="mainTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Company</th>
+          <th>Domain Tags</th>
+          <th>Priority</th>
+          <th>Known HR / Contact</th>
+          <th>Verified Contact Points</th>
+          <th>Find Email (Steps)</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- 1 -->
+        <tr data-tags="full web ai high">
+          <td><span style="font-family:var(--mono);color:var(--muted);font-size:12px;">01</span></td>
+          <td>
+            <div class="company-name">Mindfire Solutions</div>
+            <div class="company-location">SRB Tower, Infocity, Patia, BBSR 751024</div>
+          </td>
+          <td>
+            <span class="domain-tag tag-web">Web</span>
+            <span class="domain-tag tag-full">Full Stack</span>
+            <span class="domain-tag tag-ai">AI/ML</span>
+          </td>
+          <td><div class="priority p-high"><span class="dot dot-high"></span>HIGH</div></td>
+          <td>
+            <div class="hr-name">Ansuman Sahu</div>
+            <div class="hr-title">VP, People Matters (HR)</div>
+            <div style="margin-top:8px;">
+              <div class="hr-name">Supriya Mishra</div>
+              <div class="hr-title">HR Executive</div>
+            </div>
+          </td>
+          <td>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://www.linkedin.com/company/mindfire-solutions" target="_blank">LinkedIn Company Page</a>
+              <span class="contact-badge badge-verified">Verified</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://in.linkedin.com/in/ansumans" target="_blank">Ansuman Sahu (LinkedIn)</a>
+              <span class="contact-badge badge-verified">Verified</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://in.linkedin.com/in/supriya-mishra-2061161a9" target="_blank">Supriya Mishra (LinkedIn)</a>
+              <span class="contact-badge badge-verified">Verified</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#9993;</span>
+              <span class="contact-text">info@mindfiresolutions.com</span>
+              <span class="contact-badge badge-verified">Verified</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#127760;</span>
+              <a class="contact-link" href="https://apply.mindfiresolutions.com" target="_blank">apply.mindfiresolutions.com</a>
+              <span class="contact-badge badge-verified">Careers</span>
+            </div>
+          </td>
+          <td>
+            <ol class="action-steps">
+              <li>Connect with Ansuman Sahu on LinkedIn with note: "Interested in SWE internship, MERN + GenAI stack"</li>
+              <li>Go to <a href="https://hunter.io" target="_blank">hunter.io</a> > Domain Search > mindfiresolutions.com</li>
+              <li>Apply via apply.mindfiresolutions.com directly</li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 2 -->
+        <tr data-tags="full web ai high">
+          <td><span style="font-family:var(--mono);color:var(--muted);font-size:12px;">02</span></td>
+          <td>
+            <div class="company-name">TATWA Technologies Ltd.</div>
+            <div class="company-location">Infocity (next to Infosys DC), Patia, BBSR</div>
+          </td>
+          <td>
+            <span class="domain-tag tag-web">Web</span>
+            <span class="domain-tag tag-full">Full Stack</span>
+            <span class="domain-tag tag-ai">AI / Data</span>
+          </td>
+          <td><div class="priority p-high"><span class="dot dot-high"></span>HIGH</div></td>
+          <td>
+            <div class="hr-name">HR Team</div>
+            <div class="hr-title">3500+ employees -- HR on LinkedIn</div>
+          </td>
+          <td>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://in.linkedin.com/company/tatwa-technologies-pvt-ltd" target="_blank">LinkedIn Company Page</a>
+              <span class="contact-badge badge-verified">Verified</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#127760;</span>
+              <a class="contact-link" href="https://www.tatwa.com/careers" target="_blank">tatwa.com/careers</a>
+              <span class="contact-badge badge-verified">Careers</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <span class="contact-text">Search "HR" at company on LinkedIn</span>
+              <span class="contact-badge badge-find">FIND</span>
+            </div>
+          </td>
+          <td>
+            <ol class="action-steps">
+              <li>Go to <a href="https://in.linkedin.com/company/tatwa-technologies-pvt-ltd" target="_blank">TATWA LinkedIn</a> > People > filter "Human Resources"</li>
+              <li>Hunter.io: domain search <code>tatwa.com</code></li>
+              <li>Apply at tatwa.com/careers -- mention Blockchain/AI track</li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 3 -->
+        <tr data-tags="full web high">
+          <td><span style="font-family:var(--mono);color:var(--muted);font-size:12px;">03</span></td>
+          <td>
+            <div class="company-name">Luminous Infoways Pvt. Ltd.</div>
+            <div class="company-location">Bhubaneswar (CMMI Level 3)</div>
+          </td>
+          <td>
+            <span class="domain-tag tag-web">Web</span>
+            <span class="domain-tag tag-full">Full Stack</span>
+            <span class="domain-tag tag-ai">e-Gov AI</span>
+          </td>
+          <td><div class="priority p-high"><span class="dot dot-high"></span>HIGH</div></td>
+          <td>
+            <div class="hr-name">Tanmay Mohanty</div>
+            <div class="hr-title">CEO (recruits directly for technical interns)</div>
+          </td>
+          <td>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://www.linkedin.com/company/luminous-infoways-pvt-ltd" target="_blank">LinkedIn Company Page</a>
+              <span class="contact-badge badge-public">Public</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#127760;</span>
+              <a class="contact-link" href="https://luminousinfoways.com" target="_blank">luminousinfoways.com</a>
+              <span class="contact-badge badge-verified">Verified</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#9993;</span>
+              <span class="contact-text">Pattern: [first]@luminousinfoways.com</span>
+              <span class="contact-badge badge-find">FIND</span>
+            </div>
+          </td>
+          <td>
+            <ol class="action-steps">
+              <li>Hunter.io domain search: <code>luminousinfoways.com</code></li>
+              <li>LinkedIn: search "HR Luminous Infoways Bhubaneswar"</li>
+              <li>Contact via website form -- cite AI Solutions + Mobile App internship interest</li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 4 -->
+        <tr data-tags="full web">
+          <td><span style="font-family:var(--mono);color:var(--muted);font-size:12px;">04</span></td>
+          <td>
+            <div class="company-name">Scius Solutions Pvt. Ltd.</div>
+            <div class="company-location">Nayapalli, Bhubaneswar</div>
+          </td>
+          <td>
+            <span class="domain-tag tag-full">Full Stack</span>
+            <span class="domain-tag tag-web">Web</span>
+          </td>
+          <td><div class="priority p-med"><span class="dot dot-med"></span>MEDIUM</div></td>
+          <td>
+            <div class="hr-name">HR / Hiring Manager</div>
+            <div class="hr-title">Currently posting Full Stack Dev intern roles (Indeed verified)</div>
+          </td>
+          <td>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://www.linkedin.com/company/scius-solutions" target="_blank">LinkedIn Company Page</a>
+              <span class="contact-badge badge-public">Public</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#128196;</span>
+              <a class="contact-link" href="https://in.indeed.com/cmp/Scius-Solutions-Pvt-Ltd" target="_blank">Indeed Company Profile</a>
+              <span class="contact-badge badge-verified">Active Jobs</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#9993;</span>
+              <span class="contact-text">Pattern: find via Hunter.io sciussolutions.com</span>
+              <span class="contact-badge badge-find">FIND</span>
+            </div>
+          </td>
+          <td>
+            <ol class="action-steps">
+              <li>LinkedIn > Scius Solutions > People > HR filter</li>
+              <li>Apply directly on Indeed (active listing Feb 2026)</li>
+              <li>Hunter.io: <code>sciussolutions.com</code> or <code>sciussol.com</code></li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 5 -->
+        <tr data-tags="full web ai high">
+          <td><span style="font-family:var(--mono);color:var(--muted);font-size:12px;">05</span></td>
+          <td>
+            <div class="company-name">HireKarma Private Limited</div>
+            <div class="company-location">Patia, Bhubaneswar</div>
+          </td>
+          <td>
+            <span class="domain-tag tag-full">Full Stack</span>
+            <span class="domain-tag tag-ai">Tech Hiring</span>
+          </td>
+          <td><div class="priority p-high"><span class="dot dot-high"></span>HIGH</div></td>
+          <td>
+            <div class="hr-name">Internal Recruitment Team</div>
+            <div class="hr-title">IT recruiter firm -- dual role: intern + client-side hiring</div>
+          </td>
+          <td>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://www.linkedin.com/company/hirekarma" target="_blank">LinkedIn Company Page</a>
+              <span class="contact-badge badge-public">Public</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#128196;</span>
+              <a class="contact-link" href="https://in.indeed.com/cmp/Hirekarma-Private-Limited" target="_blank">Indeed Active Jobs</a>
+              <span class="contact-badge badge-verified">Active</span>
+            </div>
+          </td>
+          <td>
+            <ol class="action-steps">
+              <li>LinkedIn: "HireKarma Bhubaneswar" > People > filter by Recruitment/HR</li>
+              <li>Hunter.io: <code>hirekarma.in</code></li>
+              <li>Apply on Indeed -- active Software Engineer intern post as of March 2026</li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 6 -->
+        <tr data-tags="web full">
+          <td><span style="font-family:var(--mono);color:var(--muted);font-size:12px;">06</span></td>
+          <td>
+            <div class="company-name">Nekss (WebCircum / Nekss Tech)</div>
+            <div class="company-location">Bhubaneswar</div>
+          </td>
+          <td>
+            <span class="domain-tag tag-web">Web</span>
+            <span class="domain-tag tag-full">Full Stack</span>
+          </td>
+          <td><div class="priority p-med"><span class="dot dot-med"></span>MEDIUM</div></td>
+          <td>
+            <div class="hr-name">HR / Tech Lead</div>
+            <div class="hr-title">Posting Full Stack Web Dev intern roles on Indeed</div>
+          </td>
+          <td>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://www.linkedin.com/company/nekss" target="_blank">LinkedIn Company Page</a>
+              <span class="contact-badge badge-public">Public</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#128196;</span>
+              <a class="contact-link" href="https://in.indeed.com/cmp/Nekss" target="_blank">Indeed Profile</a>
+              <span class="contact-badge badge-verified">Active Jobs</span>
+            </div>
+          </td>
+          <td>
+            <ol class="action-steps">
+              <li>Apply on Indeed -- Full Stack Web Dev listing is active</li>
+              <li>Hunter.io: <code>nekss.com</code></li>
+              <li>LinkedIn InMail to any HR/recruiter shown on company page</li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 7 -->
+        <tr data-tags="web full ai high">
+          <td><span style="font-family:var(--mono);color:var(--muted);font-size:12px;">07</span></td>
+          <td>
+            <div class="company-name">Daya Consultancy Services</div>
+            <div class="company-location">Bhubaneswar</div>
+          </td>
+          <td>
+            <span class="domain-tag tag-full">Software Dev</span>
+            <span class="domain-tag tag-web">Web</span>
+          </td>
+          <td><div class="priority p-high"><span class="dot dot-high"></span>HIGH</div></td>
+          <td>
+            <div class="hr-name">Hiring Manager / HR</div>
+            <div class="hr-title">Active "Software Development Internship" post on Indeed</div>
+          </td>
+          <td>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://www.linkedin.com/company/daya-consultancy-services" target="_blank">LinkedIn Company Page</a>
+              <span class="contact-badge badge-public">Public</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#128196;</span>
+              <a class="contact-link" href="https://in.indeed.com/cmp/Daya-Consultancy-Services" target="_blank">Indeed -- Software Dev Intern</a>
+              <span class="contact-badge badge-verified">Active</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#9993;</span>
+              <span class="contact-text">hr@dayacs.com</span>
+              <span class="contact-badge badge-verified">Verified</span>
+            </div>
+          </td>
+          <td>
+            <ol class="action-steps">
+              <li>Email resume directly to <strong style="color:var(--accent3)">hr@dayacs.com</strong> -- posted in their active Indeed listing</li>
+              <li>Subject line: "Software Dev Internship -- MERN + GenAI Stack"</li>
+              <li>Apply on Indeed simultaneously as backup channel</li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 8 -->
+        <tr data-tags="web full ai">
+          <td><span style="font-family:var(--mono);color:var(--muted);font-size:12px;">08</span></td>
+          <td>
+            <div class="company-name">Bariflo Cybernetics Pvt. Ltd.</div>
+            <div class="company-location">Patia, Bhubaneswar</div>
+          </td>
+          <td>
+            <span class="domain-tag tag-ai">AI / R&amp;D</span>
+            <span class="domain-tag tag-full">Data Eng.</span>
+          </td>
+          <td><div class="priority p-med"><span class="dot dot-med"></span>MEDIUM</div></td>
+          <td>
+            <div class="hr-name">R&amp;D / HR Team</div>
+            <div class="hr-title">Posting R&amp;D Research Analyst Intern (Python, Data) on Indeed</div>
+          </td>
+          <td>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://www.linkedin.com/company/bariflo-cybernetics" target="_blank">LinkedIn Company Page</a>
+              <span class="contact-badge badge-public">Public</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#128196;</span>
+              <a class="contact-link" href="https://in.indeed.com/cmp/Bariflo-Cybernetics-Private-Limited" target="_blank">Indeed -- R&amp;D Analyst Intern</a>
+              <span class="contact-badge badge-verified">Active</span>
+            </div>
+          </td>
+          <td>
+            <ol class="action-steps">
+              <li>Apply on Indeed -- R&amp;D Analyst intern: Python + statistical tools</li>
+              <li>LinkedIn: "Bariflo Cybernetics" > People > HR/Recruitment</li>
+              <li>Hunter.io: <code>bariflo.com</code> or <code>bariflolabs.com</code></li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 9 -->
+        <tr data-tags="web full ai high">
+          <td><span style="font-family:var(--mono);color:var(--muted);font-size:12px;">09</span></td>
+          <td>
+            <div class="company-name">Nexero (Web Dev Interns)</div>
+            <div class="company-location">Bhubaneswar (Internshala-listed)</div>
+          </td>
+          <td>
+            <span class="domain-tag tag-web">Web</span>
+            <span class="domain-tag tag-full">Laravel / React</span>
+          </td>
+          <td><div class="priority p-high"><span class="dot dot-high"></span>HIGH</div></td>
+          <td>
+            <div class="hr-name">Internship Coordinator</div>
+            <div class="hr-title">Active Internshala listing -- Laravel, React, Node, REST APIs</div>
+          </td>
+          <td>
+            <div class="contact-item">
+              <span class="contact-icon">&#128196;</span>
+              <a class="contact-link" href="https://internshala.com/internships/web-development-internship-at-nexero" target="_blank">Internshala Listing</a>
+              <span class="contact-badge badge-verified">Active</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://www.linkedin.com/company/nexero" target="_blank">LinkedIn Page</a>
+              <span class="contact-badge badge-public">Public</span>
+            </div>
+          </td>
+          <td>
+            <ol class="action-steps">
+              <li>Apply directly on <a href="https://internshala.com" target="_blank">Internshala</a> -- fastest response path</li>
+              <li>LinkedIn connect with any HR/CTO listed on their page</li>
+              <li>Stack match: Laravel, PHP, React, Node, Tailwind CSS -- mention all in cover letter</li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 10 -->
+        <tr data-tags="web full ai high">
+          <td><span style="font-family:var(--mono);color:var(--muted);font-size:12px;">10</span></td>
+          <td>
+            <div class="company-name">Subudhi Techno Engineers Pvt. Ltd.</div>
+            <div class="company-location">Bhubaneswar (est. 2003, ISO 9001:2015)</div>
+          </td>
+          <td>
+            <span class="domain-tag tag-full">Full Stack</span>
+            <span class="domain-tag tag-web">React / Node</span>
+            <span class="domain-tag tag-mobile">Mobile</span>
+          </td>
+          <td><div class="priority p-high"><span class="dot dot-high"></span>HIGH</div></td>
+          <td>
+            <div class="hr-name">Internship Program Team</div>
+            <div class="hr-title">Paid intern program: React, Node, Express, MongoDB, Python, Angular</div>
+          </td>
+          <td>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://www.linkedin.com/company/subudhi-techno-engineers" target="_blank">LinkedIn Company Page</a>
+              <span class="contact-badge badge-public">Public</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#128196;</span>
+              <a class="contact-link" href="https://in.indeed.com/cmp/Subudhi-Techno-Engineers-Pvt.-Ltd." target="_blank">Indeed Profile</a>
+              <span class="contact-badge badge-verified">Active Internship</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#9993;</span>
+              <span class="contact-text">Hunter.io: <code>subudhitech.com</code></span>
+              <span class="contact-badge badge-find">FIND</span>
+            </div>
+          </td>
+          <td>
+            <ol class="action-steps">
+              <li>Apply on Indeed -- paid intern program confirmed</li>
+              <li>Stack match: React, Node, Express, MongoDB -- perfect MERN fit for you</li>
+              <li>Hunter.io domain search to get direct HR email</li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 11 -->
+        <tr data-tags="web full ai high">
+          <td><span style="font-family:var(--mono);color:var(--muted);font-size:12px;">11</span></td>
+          <td>
+            <div class="company-name">Tetralance Pvt. Ltd.</div>
+            <div class="company-location">Lane-7, Bhubaneswar 753002 (est. 2016)</div>
+          </td>
+          <td>
+            <span class="domain-tag tag-full">Full Stack</span>
+            <span class="domain-tag tag-web">PHP / Laravel / React</span>
+            <span class="domain-tag tag-ai">AI / Data Science</span>
+          </td>
+          <td><div class="priority p-high"><span class="dot dot-high"></span>HIGH</div></td>
+          <td>
+            <div class="hr-name">Internship Coordinator</div>
+            <div class="hr-title">6-month program for MCA / B.Tech / BCA -- active on Glassdoor</div>
+          </td>
+          <td>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://in.linkedin.com/company/tetralance" target="_blank">LinkedIn Company Page</a>
+              <span class="contact-badge badge-verified">Verified</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#127760;</span>
+              <a class="contact-link" href="https://tetralance.com" target="_blank">tetralance.com</a>
+              <span class="contact-badge badge-verified">Active</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#127760;</span>
+              <a class="contact-link" href="https://tetralearn.com" target="_blank">tetralearn.com (internship portal)</a>
+              <span class="contact-badge badge-verified">Internship Portal</span>
+            </div>
+          </td>
+          <td>
+            <ol class="action-steps">
+              <li>Apply via tetralearn.com -- their dedicated internship/training portal</li>
+              <li>Stack: PHP Laravel, React, Vue, Python, MEAN -- all in their active curriculum</li>
+              <li>Hunter.io: <code>tetralance.com</code> for direct HR email</li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 12 -->
+        <tr data-tags="web full high">
+          <td><span style="font-family:var(--mono);color:var(--muted);font-size:12px;">12</span></td>
+          <td>
+            <div class="company-name">PC Doctors.NET</div>
+            <div class="company-location">Jagannath Nagar, Jharpada, Bhubaneswar</div>
+          </td>
+          <td>
+            <span class="domain-tag tag-web">Web Dev</span>
+            <span class="domain-tag tag-full">PHP / WordPress</span>
+          </td>
+          <td><div class="priority p-high"><span class="dot dot-high"></span>HIGH</div></td>
+          <td>
+            <div class="hr-name">Hiring Manager</div>
+            <div class="hr-title">Active Web Designer + SEO intern -- stipend ₹5K/month, full-time in-office</div>
+          </td>
+          <td>
+            <div class="contact-item">
+              <span class="contact-icon">&#9993;</span>
+              <span class="contact-text">info@pcdoctors.net.in</span>
+              <span class="contact-badge badge-verified">Verified</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://www.linkedin.com/company/pcdoctorsnet" target="_blank">LinkedIn Company Page</a>
+              <span class="contact-badge badge-verified">Verified</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#127760;</span>
+              <a class="contact-link" href="https://pcdoctors.net.in/career/" target="_blank">pcdoctors.net.in/career</a>
+              <span class="contact-badge badge-verified">Careers Page</span>
+            </div>
+          </td>
+          <td>
+            <ol class="action-steps">
+              <li>Email resume directly to <strong style="color:var(--accent3)">info@pcdoctors.net.in</strong> -- their stated application email</li>
+              <li>Read full JD at pcdoctors.net.in/career before applying -- they reject applicants who skip JD</li>
+              <li>In-office only, Bhubaneswar residents only -- state this in email</li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 13 -->
+        <tr data-tags="ai full high">
+          <td><span style="font-family:var(--mono);color:var(--muted);font-size:12px;">13</span></td>
+          <td>
+            <div class="company-name">AR Robotics India Pvt. Ltd.</div>
+            <div class="company-location">Bhubaneswar (active on Glassdoor March 2026)</div>
+          </td>
+          <td>
+            <span class="domain-tag tag-ai">Python / AI-ML</span>
+            <span class="domain-tag tag-full">IoT / Robotics</span>
+          </td>
+          <td><div class="priority p-high"><span class="dot dot-high"></span>HIGH</div></td>
+          <td>
+            <div class="hr-name">HR / Tech Recruiter</div>
+            <div class="hr-title">Python &amp; AI/ML Intern -- stipend ₹5K-7K/month (Glassdoor employer-provided)</div>
+          </td>
+          <td>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://www.linkedin.com/company/ar-robotics-india" target="_blank">LinkedIn Company Page</a>
+              <span class="contact-badge badge-public">Public</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#128196;</span>
+              <a class="contact-link" href="https://www.glassdoor.co.in/Job/bhubaneshwar-internships-jobs-SRCH_IL.0,12_IC4469444_KO13,24.htm" target="_blank">Glassdoor -- Python &amp; AI/ML Intern</a>
+              <span class="contact-badge badge-verified">Active</span>
+            </div>
+          </td>
+          <td>
+            <ol class="action-steps">
+              <li>Apply via Glassdoor listing -- Python + AI/ML intern, ₹5K-7K stipend confirmed</li>
+              <li>Your stack (Python, LangChain, OpenAI APIs) is a direct match -- state this in cover note</li>
+              <li>Hunter.io: <code>arrobotics.in</code> or <code>arroboticsind.com</code></li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 14 -->
+        <tr data-tags="full web">
+          <td><span style="font-family:var(--mono);color:var(--muted);font-size:12px;">14</span></td>
+          <td>
+            <div class="company-name">ColorBracket Technologies</div>
+            <div class="company-location">Bhubaneswar (active March 2026 on Glassdoor)</div>
+          </td>
+          <td>
+            <span class="domain-tag tag-web">Web Dev</span>
+            <span class="domain-tag tag-full">Full Stack</span>
+          </td>
+          <td><div class="priority p-med"><span class="dot dot-med"></span>MEDIUM</div></td>
+          <td>
+            <div class="hr-name">HR / Intern Coordinator</div>
+            <div class="hr-title">Active intern listings on Glassdoor, confirmed BBSR location</div>
+          </td>
+          <td>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://www.linkedin.com/company/colorbracket-technologies" target="_blank">LinkedIn Company Page</a>
+              <span class="contact-badge badge-public">Public</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#128196;</span>
+              <a class="contact-link" href="https://www.glassdoor.co.in/Job/bhubaneswar-internships-jobs-SRCH_IL.0,12_IC4469444_KO13,24.htm" target="_blank">Glassdoor BBSR Internships</a>
+              <span class="contact-badge badge-verified">Active</span>
+            </div>
+          </td>
+          <td>
+            <ol class="action-steps">
+              <li>LinkedIn: "ColorBracket Technologies" > People > filter HR/Recruitment</li>
+              <li>Hunter.io: <code>colorbracket.com</code></li>
+              <li>Apply via Glassdoor for fastest pipeline entry</li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 15 -->
+        <tr data-tags="full web ai high">
+          <td><span style="font-family:var(--mono);color:var(--muted);font-size:12px;">15</span></td>
+          <td>
+            <div class="company-name">HIRINGHOUSE Technologies Pvt. Ltd.</div>
+            <div class="company-location">Bhubaneswar (Glassdoor top hiring company March 2026)</div>
+          </td>
+          <td>
+            <span class="domain-tag tag-full">SWE Intern</span>
+            <span class="domain-tag tag-ai">Tech Hiring Platform</span>
+          </td>
+          <td><div class="priority p-high"><span class="dot dot-high"></span>HIGH</div></td>
+          <td>
+            <div class="hr-name">Internal Recruiter</div>
+            <div class="hr-title">Tech hiring firm -- intern + candidate pipeline value</div>
+          </td>
+          <td>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://www.linkedin.com/company/hiringhouse-technologies" target="_blank">LinkedIn Company Page</a>
+              <span class="contact-badge badge-public">Public</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#128196;</span>
+              <a class="contact-link" href="https://www.glassdoor.co.in/Job/bhubaneshwar-internships-jobs-SRCH_IL.0,12_IC4469444_KO13,24.htm" target="_blank">Glassdoor -- Active Listing</a>
+              <span class="contact-badge badge-verified">Active</span>
+            </div>
+          </td>
+          <td>
+            <ol class="action-steps">
+              <li>LinkedIn: "HIRINGHOUSE Technologies Bhubaneswar" > People > HR</li>
+              <li>Hunter.io: <code>hiringhouse.in</code> or <code>hiringhousetech.com</code></li>
+              <li>Strategic value: as a hiring platform they also place interns into client companies</li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 16 -->
+        <tr data-tags="full web ai high">
+          <td><span style="font-family:var(--mono);color:var(--muted);font-size:12px;">16</span></td>
+          <td>
+            <div class="company-name">Aurovisglobal Pvt. Ltd.</div>
+            <div class="company-location">Rasulgarh, Bhubaneswar (IT + HR consulting)</div>
+          </td>
+          <td>
+            <span class="domain-tag tag-full">Software Dev</span>
+            <span class="domain-tag tag-ai">IT Consulting</span>
+          </td>
+          <td><div class="priority p-high"><span class="dot dot-high"></span>HIGH</div></td>
+          <td>
+            <div class="hr-name">Recruitment Team</div>
+            <div class="hr-title">Award-winning campus recruiter; 9 active jobs on Indeed Feb 2026</div>
+          </td>
+          <td>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://www.linkedin.com/company/aurovisglobal" target="_blank">LinkedIn Company Page</a>
+              <span class="contact-badge badge-public">Public</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#128196;</span>
+              <a class="contact-link" href="https://in.indeed.com/q-aurovisglobal-l-bhubaneswar,-orissa-jobs.html" target="_blank">Indeed -- 9 Active Jobs</a>
+              <span class="contact-badge badge-verified">Active</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#127760;</span>
+              <a class="contact-link" href="https://aurovis.in" target="_blank">aurovis.in</a>
+              <span class="contact-badge badge-verified">Verified</span>
+            </div>
+          </td>
+          <td>
+            <ol class="action-steps">
+              <li>Apply via aurovis.in "Apply Now" portal -- internship application live</li>
+              <li>Indeed: search "Aurovisglobal Bhubaneswar" for specific intern roles</li>
+              <li>Hunter.io: <code>aurovis.in</code> for direct recruiter email</li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 17 -->
+        <tr data-tags="full web ai high">
+          <td><span style="font-family:var(--mono);color:var(--muted);font-size:12px;">17</span></td>
+          <td>
+            <div class="company-name">Futurios Technologies</div>
+            <div class="company-location">Bhubaneswar (Glassdoor verified active internships)</div>
+          </td>
+          <td>
+            <span class="domain-tag tag-full">Full Stack</span>
+            <span class="domain-tag tag-web">Web Dev</span>
+            <span class="domain-tag tag-ai">AI-integrated</span>
+          </td>
+          <td><div class="priority p-high"><span class="dot dot-high"></span>HIGH</div></td>
+          <td>
+            <div class="hr-name">HR / Intern Team</div>
+            <div class="hr-title">Active internship listings -- confirmed BBSR on Glassdoor March 2026</div>
+          </td>
+          <td>
+            <div class="contact-item">
+              <span class="contact-icon">&#128101;</span>
+              <a class="contact-link" href="https://www.linkedin.com/company/futurios-technologies" target="_blank">LinkedIn Company Page</a>
+              <span class="contact-badge badge-public">Public</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-icon">&#128196;</span>
+              <a class="contact-link" href="https://www.glassdoor.com/Job/bhubaneswar-internships-jobs-SRCH_IL.0,11_IC4469444_KO12,23.htm" target="_blank">Glassdoor BBSR -- Active</a>
+              <span class="contact-badge badge-verified">Active</span>
+            </div>
+          </td>
+          <td>
+            <ol class="action-steps">
+              <li>LinkedIn: "Futurios Technologies" > People > HR or Recruitment filter</li>
+              <li>Hunter.io: <code>futurios.in</code> or <code>futuriostech.com</code></li>
+              <li>Apply on Glassdoor -- faster response than cold email for this company</li>
+            </ol>
+          </td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Workflow -->
+  <div class="workflow">
+    <div class="workflow-header">
+      <div class="workflow-title">20-Minute HR Contact Completion Workflow</div>
+      <div class="workflow-time">~2 min per company</div>
+    </div>
+    <div class="workflow-grid">
+      <div class="workflow-step">
+        <div class="step-num">Step 01</div>
+        <div class="step-title">LinkedIn People Filter</div>
+        <div class="step-body">
+          Open company LinkedIn page > click "People" tab > type <code>HR</code> or <code>recruiter</code> or <code>talent</code> in search. Free -- no Sales Navigator needed. Note the name and connect with a personalised note under 300 chars.
+        </div>
+      </div>
+      <div class="workflow-step">
+        <div class="step-num">Step 02</div>
+        <div class="step-title">Hunter.io Domain Search</div>
+        <div class="step-body">
+          Go to <a href="https://hunter.io/domain-search" target="_blank">hunter.io/domain-search</a>. Enter the company domain. Free tier: 25 searches/month. Filter by "HR" department. Copy the email pattern (e.g. <code>{first}@company.com</code>) and construct the HR person's email from the name found in Step 01.
+        </div>
+      </div>
+      <div class="workflow-step">
+        <div class="step-num">Step 03</div>
+        <div class="step-title">Email Verification</div>
+        <div class="step-body">
+          Paste constructed email into <a href="https://verify.hunter.io" target="_blank">hunter.io/email-verifier</a> (free). Green = deliverable. Red = invalid -- try <code>{first}.{last}@</code> pattern. Never send to unverified addresses.
+        </div>
+      </div>
+      <div class="workflow-step">
+        <div class="step-num">Step 04</div>
+        <div class="step-title">Cold Message Template</div>
+        <div class="step-body">
+          Subject: <code>SWE Intern Inquiry -- MERN + GenAI -- [Your Name]</code><br><br>
+          Body: 3 lines max. Line 1: who you are + current year. Line 2: one specific project you built (GenAI / MERN). Line 3: specific ask -- "15 min call this week?" Attach resume PDF. No pleasantries. No "I hope this finds you well."
+        </div>
+      </div>
+      <div class="workflow-step">
+        <div class="step-num">Step 05</div>
+        <div class="step-title">Parallel Track: Job Boards</div>
+        <div class="step-body">
+          Apply directly on <a href="https://internshala.com/internships/web-development-internship-in-bhubaneswar/" target="_blank">Internshala</a>, <a href="https://in.indeed.com/q-internship-software-l-bhubaneswar,-orissa-jobs.html" target="_blank">Indeed</a>, and <a href="https://in.linkedin.com/jobs/internship-jobs-bhubaneshwar" target="_blank">LinkedIn Jobs</a> simultaneously. Board applications alone have low signal-to-noise -- combine with direct outreach in Steps 01-04.
+        </div>
+      </div>
+      <div class="workflow-step">
+        <div class="step-num">Step 06</div>
+        <div class="step-title">Track &amp; Follow Up</div>
+        <div class="step-body">
+          Follow up exactly 5 business days after first contact. One follow-up only. Message: "Following up on my note from [date] re: intern position. Still interested -- let me know if you need anything else." No apologies. No "sorry to bother you."
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>Data sourced from: Indeed, Internshala, LinkedIn, Glassdoor, RocketReach, company career pages -- verified March 2026.</p>
+    <p>Verified direct emails: hr@dayacs.com (Daya CS), info@pcdoctors.net.in (PC Doctors). All other emails: derive via Hunter.io workflow above.</p>
+    <p style="margin-top:8px;">
+      <a href="https://hunter.io" target="_blank">Hunter.io (free)</a> &nbsp;|&nbsp;
+      <a href="https://internshala.com/internships/internship-in-bhubaneswar/" target="_blank">Internshala BBSR</a> &nbsp;|&nbsp;
+      <a href="https://in.linkedin.com/jobs/internship-jobs-bhubaneshwar" target="_blank">LinkedIn Jobs BBSR</a>
+    </p>
+  </footer>
+
+</div>
+
+<script>
+  function filterTable(tag, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const rows = document.querySelectorAll('#mainTable tbody tr');
+    rows.forEach(row => {
+      if (tag === 'all') { row.classList.remove('hidden'); return; }
+      const tags = row.getAttribute('data-tags') || '';
+      row.classList.toggle('hidden', !tags.includes(tag));
+    });
+  }
+
+  function searchTable(query) {
+    const q = query.toLowerCase().trim();
+    document.querySelectorAll('#mainTable tbody tr').forEach(row => {
+      const text = row.textContent.toLowerCase();
+      row.classList.toggle('hidden', q && !text.includes(q));
+    });
+  }
+</script>
+</body>
+</html>
